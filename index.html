@@ -43,20 +43,24 @@ let src=await get('photo'+i);if(src&&!l.querySelector('img')){let im=new Image()
 }catch(e){console.warn('사진 자동 저장을 쓸 수 없어요',e)}})()}
 
 async function saveImage(btn){btn.disabled=true;let fr;try{
-let W=840,css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n')+'\nbody{padding:20px 20px 1px}main{max-width:none}',
+let W=840,css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n')+'\nbody{padding:20px 20px 1px}main{max-width:none;margin-bottom:19px}main:not(.pg){display:none}',
 body=document.createElement('body');document.querySelectorAll('main').forEach(m=>body.append(m.cloneNode(true)));
 fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-9999px;top:0;border:0;width:'+W+'px;height:900px';document.body.append(fr);
 let d=fr.contentDocument;d.open();d.write('<!doctype html><html lang="ko"><head></head><body></body></html>');d.close();
 let st=d.createElement('style');st.textContent=css;d.head.append(st);d.body.innerHTML=body.innerHTML;
 await Promise.all([d.fonts.load('15px NotoKR','가'),d.fonts.load('15px Diary','A'),...[...d.images].map(i=>i.decode().catch(()=>{}))]);
-let H=Math.ceil(d.body.getBoundingClientRect().height),k=Math.min(2,Math.sqrt(16e6/(W*H))),x=new XMLSerializer(),s2=document.createElement('style');s2.textContent=css;
-let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject width="100%" height="100%"><html xmlns="http://www.w3.org/1999/xhtml" lang="ko"><head>'+x.serializeToString(s2)+'</head>'+x.serializeToString(body)+'</html></foreignObject></svg>',
+let x=new XMLSerializer(),s2=document.createElement('style'),files=[],ua=navigator.userAgent,safari=/iPhone|iPad/.test(ua)||/^((?!chrome|android).)*safari/i.test(ua);s2.textContent=css;
+for(let p=0;p<body.children.length;p++){
+[body,d.body].forEach(o=>[...o.children].forEach((m,i)=>m.className=i===p?'pg':''));
+let H=Math.ceil(d.body.getBoundingClientRect().height),k=Math.min(2,Math.sqrt(16e6/(W*H))),
+svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject width="100%" height="100%"><html xmlns="http://www.w3.org/1999/xhtml" lang="ko"><head>'+x.serializeToString(s2)+'</head>'+x.serializeToString(body)+'</html></foreignObject></svg>',
 im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
-let c=document.createElement('canvas');c.width=W*k;c.height=H*k;let g=c.getContext('2d'),safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)||/iPhone|iPad/.test(navigator.userAgent);
-for(let n=safari?4:1;n--;){g.drawImage(im,0,0,c.width,c.height);if(n)await new Promise(r=>setTimeout(r,250))}
-let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93)),name='나의_2026_연말결산.jpg',file=new File([blob],name,{type:'image/jpeg'});
-if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
-let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+let c=document.createElement('canvas');c.width=W*k;c.height=H*k;let g=c.getContext('2d');
+for(let n=safari?3:1;n--;){g.drawImage(im,0,0,c.width,c.height);if(n)await new Promise(r=>setTimeout(r,150))}
+let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));c.width=c.height=0;
+files.push(new File([blob],'나의_2026_연말결산_'+(p+1)+'.jpg',{type:'image/jpeg'}))}
+if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files})){try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}}
+for(let f of files){let a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);await new Promise(r=>setTimeout(r,400))}
 }catch(e){console.error(e);alert('이미지를 만들지 못했어요. 인쇄 / PDF로 저장해 주세요.')}finally{fr?.remove();btn.disabled=false}}
 </script><!--Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: noto-cjk
