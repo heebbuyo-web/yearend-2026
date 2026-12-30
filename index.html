@@ -55,13 +55,28 @@ for(let p=0;p<body.children.length;p++){
 let H=Math.ceil(d.body.getBoundingClientRect().height),k=Math.min(2,Math.sqrt(16e6/(W*H))),
 svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject width="100%" height="100%"><html xmlns="http://www.w3.org/1999/xhtml" lang="ko"><head>'+x.serializeToString(s2)+'</head>'+x.serializeToString(body)+'</html></foreignObject></svg>',
 im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
-let c=document.createElement('canvas');c.width=W*k;c.height=H*k;let g=c.getContext('2d');
+let c=document.createElement('canvas');c.width=W*k;c.height=H*k;let g=c.getContext('2d');g.fillStyle='#eae6dc';g.fillRect(0,0,c.width,c.height);
 for(let n=safari?3:1;n--;){g.drawImage(im,0,0,c.width,c.height);if(n)await new Promise(r=>setTimeout(r,150))}
 let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));c.width=c.height=0;
 files.push(new File([blob],'나의_2026_연말결산_'+(p+1)+'.jpg',{type:'image/jpeg'}))}
-if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files})){try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}}
-for(let f of files){let a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);await new Promise(r=>setTimeout(r,400))}
+if(matchMedia('(pointer:coarse)').matches){showImages(files);return}
+for(let f of files){down(f);await new Promise(r=>setTimeout(r,400))}
 }catch(e){console.error(e);alert('이미지를 만들지 못했어요. 인쇄 / PDF로 저장해 주세요.')}finally{fr?.remove();btn.disabled=false}}
+function down(f){let a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function showImages(files){
+let ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),
+o=document.createElement('div'),bar=document.createElement('div'),mk=(t,f,c)=>{let b=document.createElement('button');b.textContent=t;b.style.cssText='font-size:15px;padding:11px 20px;background:'+c;b.onclick=f;return b},
+save=async fs=>{if(ios&&navigator.canShare?.({files:fs})){try{await navigator.share({files:fs});return}catch(e){if(e.name==='AbortError')return}}for(let f of fs){down(f);await new Promise(r=>setTimeout(r,700))}},
+close=()=>{o.remove();document.documentElement.style.overflow='';removeEventListener('popstate',close)};
+o.id='shots';o.style.cssText='position:fixed;inset:0;z-index:9;overflow:auto;background:#eae6dc;padding:0 14px 40px;text-align:center';
+bar.style.cssText='position:sticky;top:0;display:flex;gap:8px;justify-content:center;padding:12px 0;background:#eae6dc;z-index:1';
+bar.append(mk('모두 저장',()=>save(files),'#be480e'),mk('닫기',()=>history.back(),'#383027'));o.append(bar);
+files.forEach((f,i)=>{let im=new Image(),r=new FileReader(),w=document.createElement('div');r.onload=()=>im.src=r.result;r.readAsDataURL(f);im.style.cssText='width:100%;max-width:560px;margin:0 auto 10px;box-shadow:0 2px 8px #0003';w.style.marginBottom='30px';w.append(im,mk((i+1)+'쪽 저장',()=>save([f]),'#be480e'));o.append(w)});
+document.body.append(o);document.documentElement.style.overflow='hidden';history.pushState({shots:1},'');addEventListener('popstate',close)}
+/* 카톡 등 앱 안 브라우저는 다운로드가 막혀 있어 바깥 브라우저로 연다 */
+if(location.protocol.startsWith('http')){let ua=navigator.userAgent,url=location.href,out=/KAKAOTALK/i.test(ua)?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):/Android/.test(ua)&&/; wv\)|NAVER\(|Instagram|FBAN|FBAV|Line\//.test(ua)?'intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end':'';
+if(out){let b=document.createElement('button');b.textContent='브라우저로 열기';b.onclick=()=>location.href=out;document.querySelector('nav').append(b);
+if(/KAKAOTALK/i.test(ua)&&![...document.querySelectorAll('[contenteditable]')].some(x=>x.textContent.trim()))addEventListener('load',()=>setTimeout(()=>location.href=out,300))}}
 </script><!--Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: noto-cjk
 Upstream-Contact: https://github.com/notofonts/noto-cjk/issues
