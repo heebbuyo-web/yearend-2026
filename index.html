@@ -77,13 +77,18 @@ document.body.append(o);document.documentElement.style.overflow='hidden';history
 if(location.protocol.startsWith('http')){
 let ua=navigator.userAgent,kakao=/KAKAOTALK/i.test(ua),inapp=kakao||/Android/.test(ua)&&/; wv\)|NAVER\(|Instagram|FBAN|FBAV|Line\//.test(ua),B=[...document.querySelectorAll('[contenteditable]')],
 pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer()),
-go=async()=>{let url=location.origin+location.pathname,t=B.map(x=>x.innerText.replace(/\n$/,''));
-if(t.some(x=>x.trim()))try{let u=await pipe(new TextEncoder().encode(JSON.stringify(t)),CompressionStream);url+='#w='+btoa(Array.from(u,c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch{alert('쓴 내용을 옮길 수 없어요. 이미지 저장을 눌러 화면에 뜬 이미지를 캡처해 주세요.');return}
+copy=async v=>{try{await navigator.clipboard.writeText(v)}catch{let a=document.createElement('textarea');a.value=v;a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy')}catch{}a.remove()}},
+take=async v=>{let h=v.trim().replace(/^.*(연말결산:|#w=)/s,'').replace(/-/g,'+').replace(/_/g,'/'),t=JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(h),c=>c.charCodeAt(0)),DecompressionStream)));
+B.forEach((x,i)=>{if(typeof t[i]==='string'&&t[i]&&!x.textContent.trim())x.textContent=t[i]});B[0].dispatchEvent(new Event('input',{bubbles:true}));history.replaceState(null,'',location.pathname);document.getElementById('take')?.remove()},
+ask=()=>{if(document.getElementById('take'))return;let b=document.createElement('button');b.id='take';b.textContent='카톡에서 쓴 글 불러오기';b.style.cssText='display:block;width:calc(100% - 24px);max-width:776px;margin:4px auto 16px;padding:15px;font-size:17px;background:#be480e';
+b.onclick=async()=>{let v='';try{v=await navigator.clipboard.readText()}catch{}if(!v.includes('연말결산:'))v=prompt('아래 칸을 길게 눌러 붙여넣기 해주세요')||'';if(!v)return;try{await take(v)}catch{alert('불러오지 못했어요. 카톡 화면에서 "브라우저로 열기"를 다시 눌러주세요. 쓴 글은 카톡에 남아 있어요.')}};document.querySelector('nav').after(b)},
+recv=()=>{if(location.hash.startsWith('#w='))take(location.hash).catch(e=>{console.warn(e);ask()});else if(/[?&]m=/.test(location.search))ask()},
+go=async()=>{let url=location.origin+location.pathname,code,t=B.map(x=>x.innerText.replace(/\n$/,''));
+if(t.some(x=>x.trim()))try{let u=await pipe(new TextEncoder().encode(JSON.stringify(t)),CompressionStream);code=btoa(Array.from(u,c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');url+='?m='+Date.now()+'#w='+code;await copy('연말결산:'+code)}catch{alert('쓴 내용을 옮길 수 없어요. 이미지 저장을 눌러 화면에 뜬 이미지를 캡처해 주세요.');return}
 if(document.querySelector('label img'))alert('글은 그대로 옮겨져요. 사진은 브라우저에서 다시 넣어주세요.');
 location.href=kakao?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):'intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'};
 /* 앱 안 브라우저에서 넘어온 글 받기: 빈칸만 채운다 */
-if(!inapp&&location.hash.startsWith('#w='))(async()=>{try{let h=location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'),t=JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(h),c=>c.charCodeAt(0)),DecompressionStream)));
-B.forEach((x,i)=>{if(typeof t[i]==='string'&&t[i]&&!x.textContent.trim())x.textContent=t[i]});B[0].dispatchEvent(new Event('input',{bubbles:true}));history.replaceState(null,'',location.pathname)}catch(e){console.warn(e);alert('쓰던 내용을 불러오지 못했어요. 카톡에서 연 화면에는 그대로 남아 있어요.')}})();
+if(!inapp){recv();addEventListener('hashchange',recv)}
 if(inapp){let b=document.createElement('button');b.textContent='브라우저로 열기';b.onclick=go;document.querySelector('nav').append(b);
 if(kakao&&!B.some(x=>x.textContent.trim()))addEventListener('load',()=>setTimeout(()=>{if(!B.some(x=>x.textContent.trim()))go()},300))}}
 </script><!--Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
